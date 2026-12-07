@@ -1,0 +1,12 @@
+{
+  "name": "polimovie",
+  "version": "1.0.0",
+  "description": "PoliMovie - Portal de venta y gestion de boletos de cine conectado a EPN Event Manager",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["polimovie", "crud", "rest", "epn-event-manager"],
+  "license": "MIT"
+}

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PoliMovie · Cartelera de Cine</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" id="brand-home" title="Ir a Cartelera de hoy">
+          <div class="brand-icon">PM</div>
+          <div>
+            <h1>PoliMovie</h1>
+            <p>Multicines EPN · Cartelera</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <nav class="view-tabs">
+            <button class="tab-btn active" data-view="catalog">Cartelera</button>
+            <button class="tab-btn" data-view="logs">EPN Event Manager</button>
+          </nav>
+
+          <button class="hub-pill offline" id="hub-status-pill" title="Ver logs de EPN Event Manager">
+            <span class="dot offline" id="hub-dot"></span>
+            <span id="hub-status-text">Hub apagado</span>
+          </button>
+
+          <button class="btn btn-primary" id="btn-open-create">+ Agregar película</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- VISTA 1: CARTELERA DE PELÍCULAS -->
+      <section id="view-catalog" class="view active">
+        <div class="cinema-hero">
+          <div>
+            <span class="hero-kicker">CARTELERA · PORTAL REST :5000</span>
+            <h2>Gestión de Películas en Cartelera</h2>
+            <p>
+              Crea, consulta, edita o elimina películas de la cartelera con sala, horario y asiento,
+              registrando cada evento en EPN Event Manager.
+            </p>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric-box">
+              <span id="hero-total-movies">0</span>
+              <small>Películas en cartelera</small>
+            </div>
+            <div class="metric-box blue">
+              <span id="hero-total-rooms">4</span>
+              <small>Salas activas</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="search-group">
+            <input
+              type="search"
+              id="search-movies"
+              placeholder="Buscar película, género, actor, sala o asiento..."
+            />
+            <button class="btn btn-blue" id="btn-search">Buscar</button>
+          </div>
+
+          <div class="filter-controls">
+            <select id="filter-room">
+              <option value="">Todas las salas</option>
+              <option value="Sala 1 - IMAX">Sala 1 - IMAX</option>
+              <option value="Sala 2 - VIP">Sala 2 - VIP</option>
+              <option value="Sala 3 - 3D">Sala 3 - 3D</option>
+              <option value="Sala 4 - General">Sala 4 - General</option>
+            </select>
+            <button class="btn btn-outline" id="btn-refresh-movies">Actualizar</button>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="movies-grid"></div>
+      </section>
+
+      <!-- VISTA 2: MÓDULO DESACOPLADO EPN EVENT MANAGER -->
+      <section id="view-logs" class="view">
+        <div id="hub-offline-banner" class="error-banner hidden">
+          <div>
+            <strong>⚠️ EPN Event Manager está apagado o inaccesible</strong>
+            <p id="hub-error-detail">
+              No se pudo conectar con http://localhost:3000. El portal PoliMovie sigue operando de
+              forma desacoplada.
+            </p>
+            <code>cd epn-event-manager &amp;&amp; npm run start:dev</code>
+          </div>
+          <button class="btn btn-primary" id="btn-retry-hub">Reintentar</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span>CREATE</span>
+            <strong id="stat-create">-</strong>
+          </div>
+          <div class="stat-card">
+            <span>UPDATE</span>
+            <strong id="stat-update">-</strong>
+          </div>
+          <div class="stat-card">
+            <span>DELETE</span>
+            <strong id="stat-delete">-</strong>
+          </div>
+          <div class="stat-card accent-blue">
+            <span>TOTAL HUB</span>
+            <strong id="stat-total">-</strong>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-toolbar">
+            <label class="checkbox-label">
+              <input type="checkbox" id="filter-only-polimovie" checked />
+              Mostrar solo eventos de <code>crud-polimovie</code>
+            </label>
+            <button class="btn btn-blue" id="btn-refresh-logs">Actualizar logs</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Acción</th>
+                  <th>Origen</th>
+                  <th>Entidad</th>
+                  <th>Título</th>
+                  <th>Descripción</th>
+                  <th>Fecha (UTC ISO-8601)</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MODAL AGREGAR PELÍCULA -->
+    <div id="create-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Agregar Película a Cartelera</h3>
+          <button class="icon-close" data-close="create-modal">✕</button>
+        </div>
+        <form id="create-movie-form" class="form-grid">
+          <label>
+            Título de la película
+            <input type="text" id="create-title" required placeholder="Ej. Interestelar (IMAX)" />
+          </label>
+          <label>
+            Género
+            <input type="text" id="create-genre" required placeholder="Ej. Ciencia Ficción" />
+          </label>
+          <label>
+            Duración
+            <input type="text" id="create-duration" required placeholder="Ej. 169 min" />
+          </label>
+          <label>
+            Director
+            <input type="text" id="create-director" required placeholder="Ej. Christopher Nolan" />
+          </label>
+          <label class="full-span">
+            Actores principales
+            <input
+              type="text"
+              id="create-actors"
+              required
+              placeholder="Ej. Matthew McConaughey, Anne Hathaway"
+            />
+          </label>
+          <label>
+            Sala
+            <select id="create-room">
+              <option value="Sala 1 - IMAX">Sala 1 - IMAX ($8.50)</option>
+              <option value="Sala 2 - VIP">Sala 2 - VIP ($11.00)</option>
+              <option value="Sala 3 - 3D">Sala 3 - 3D ($7.00)</option>
+              <option value="Sala 4 - General">Sala 4 - General ($5.50)</option>
+            </select>
+          </label>
+          <label>
+            Horario
+            <select id="create-showtime">
+              <option value="15:00">15:00</option>
+              <option value="17:15">17:15</option>
+              <option value="19:30" selected>19:30</option>
+              <option value="21:45">21:45</option>
+            </select>
+          </label>
+          <label>
+            Asiento
+            <input type="text" id="create-seat" required value="F-10" placeholder="Ej. F-12" />
+          </label>
+          <label>
+            URL del póster (internet)
+            <input
+              type="url"
+              id="create-image"
+              placeholder="https://image.tmdb.org/t/p/w500/..."
+            />
+          </label>
+          <label class="full-span">
+            Sinopsis
+            <textarea
+              id="create-synopsis"
+              rows="2"
+              placeholder="Breve resumen de la película..."
+            ></textarea>
+          </label>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close="create-modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar película</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL VER DETALLE DE PELÍCULA (FOTO COMPLETA SIN RECORTE + ACTORES) -->
+    <div id="view-modal" class="modal hidden">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h3 id="detail-title">Detalle de Película</h3>
+          <button class="icon-close" data-close="view-modal">✕</button>
+        </div>
+        <div id="detail-body" class="detail-layout"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="view-modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL EDITAR PELÍCULA -->
+    <div id="edit-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Editar Película #<span id="edit-id-label"></span></h3>
+          <button class="icon-close" data-close="edit-modal">✕</button>
+        </div>
+        <form id="edit-movie-form" class="form-grid">
+          <input type="hidden" id="edit-id" />
+          <label>
+            Título de la película
+            <input type="text" id="edit-title" required />
+          </label>
+          <label>
+            Género
+            <input type="text" id="edit-genre" required />
+          </label>
+          <label>
+            Duración
+            <input type="text" id="edit-duration" required />
+          </label>
+          <label>
+            Director
+            <input type="text" id="edit-director" required />
+          </label>
+          <label class="full-span">
+            Actores principales
+            <input type="text" id="edit-actors" required />
+          </label>
+          <label>
+            Sala
+            <select id="edit-room">
+              <option value="Sala 1 - IMAX">Sala 1 - IMAX</option>
+              <option value="Sala 2 - VIP">Sala 2 - VIP</option>
+              <option value="Sala 3 - 3D">Sala 3 - 3D</option>
+              <option value="Sala 4 - General">Sala 4 - General</option>
+            </select>
+          </label>
+          <label>
+            Horario
+            <input type="text" id="edit-showtime" required />
+          </label>
+          <label>
+            Asiento
+            <input type="text" id="edit-seat" required />
+          </label>
+          <label>
+            URL del póster (internet)
+            <input type="url" id="edit-image" />
+          </label>
+          <label class="full-span">
+            Sinopsis
+            <textarea id="edit-synopsis" rows="2"></textarea>
+          </label>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close="edit-modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
